@@ -7,25 +7,29 @@ desenate integral din cod (Canvas), fără asset-uri externe. HTML5 + JavaScript
 
 ## Cum se joacă
 
-Ghidează-l pe **Lumo** prin trei nivele: *Pajiștea Însorită*, *Peștera de Cristal* și *Cetatea din Nori*.
-Adună monede, sari pe inamici (Bumbo și Zumzi) și atinge steagul de la final înainte să expire timpul.
+Ghidează-l pe **Lumo** prin **20 de nivele** în cinci lumi: pajiști, peșteri de cristal, cetăți din nori,
+ghețari alunecoși și văi de lavă. La final, în *Castelul lui Ghimpor*, te așteaptă șeful: **Ghimpor**,
+o creatură cu carapace roșie plină de țepi, care sare, aruncă mingi de foc violete și se rostogolește în carapace.
+Sari-i în cap (2 lovituri) sau lovește-l cu mingi de foc (1 lovitură) până îi golești bara de viață.
 
 | Acțiune  | Telefon (landscape)              | PC              |
 |----------|----------------------------------|-----------------|
 | Mers     | butoanele ◀ ▶ (stânga-jos)       | ← → sau A / D   |
 | Săritură | butonul ⤒ (dreapta-jos)          | Spațiu / ↑ / W  |
-| Mici     | butonul cu mici (după carne)     | X / J / Shift   |
+| Foc      | butonul cu flacără (cu puterea)  | X / J / Shift   |
 | Pauză    | butonul ⏸ (sus)                  | P / Esc         |
 | Sunet    | butonul 🔊 (sus-dreapta)         | M               |
 
 - Ține apăsat butonul de săritură ca să sari mai sus; o atingere scurtă = săritură mică.
-- Lovește de jos blocurile aurii: unele dau monede, altele o **halbă de bere** 🍺.
-  Prinde-o și Lumo crește mare: poate sparge cărămizile, iar dacă e lovit se micșorează în loc să piardă o viață.
-- Unele blocuri ascund o **bucată de carne** 🥩: Lumo devine mare și aruncă cu **mici** care doboară inamicii
-  (butonul cu mici de lângă săritură, sau tasta X pe PC). Dacă e lovit, pierde puterea.
+- Lovește de jos blocurile aurii: unele dau monede, altele **mărul de aur** 🍏.
+  Prinde-l și Lumo crește mare: poate sparge cărămizile, iar dacă e lovit se micșorează în loc să piardă o viață.
+- Unele blocuri ascund **cristalul de foc** 🔥: Lumo aruncă mingi de foc care doboară inamicii.
+  Dacă e lovit, pierde puterea.
 - Evită țepii și prăpăstiile. Ai 3 vieți; la fiecare 50 de monede primești o viață în plus.
-- Steagurile mici sunt puncte de control. Cel mai bun scor se salvează local.
-- Fiecare nivel are propria temă muzicală originală, sintetizată din cod (butonul 🔊 oprește tot sunetul).
+- Steagurile mici sunt puncte de control. Pe gheață Lumo alunecă!
+- Jocul ține minte cel mai departe nivel atins: din meniu poți alege **Continuă** (tasta C pe PC).
+- Fiecare lume (și lupta cu șeful) are propria temă muzicală originală, sintetizată din cod.
+- Cel mai bun scor se salvează local.
 
 ## Instalare pe telefon (PWA)
 
@@ -44,5 +48,5 @@ Adaugă `?fps` la URL pentru contorul de FPS.
 
 - `index.html` – pagina, meta viewport, înregistrarea service worker-ului
 - `style.css` – ecran complet, fără scroll/zoom, overlay pentru orientare
-- `game.js` – motorul jocului, nivelele (array `LEVELS`), grafică, input, audio
+- `game.js` – motorul jocului, cele 20 de nivele (array `LEVELS`), șeful Ghimpor, grafică, input, audio
 - `manifest.json`, `sw.js`, `icon-*.png` – PWA / offline
