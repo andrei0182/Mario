@@ -9,8 +9,10 @@ desenate integral din cod (Canvas), fără asset-uri externe. HTML5 + JavaScript
 
 Ghidează-l pe **Lumo** prin **20 de nivele** în cinci lumi: pajiști, peșteri de cristal, cetăți din nori,
 ghețari alunecoși și văi de lavă. La final, în *Castelul lui Ghimpor*, te așteaptă șeful: **Ghimpor**,
-o creatură cu carapace roșie plină de țepi, care sare, aruncă mingi de foc violete și se rostogolește în carapace.
-Sari-i în cap (2 lovituri) sau lovește-l cu mingi de foc (1 lovitură) până îi golești bara de viață.
+o creatură cu carapace roșie plină de țepi, care stă în vârful unui turn mecanic (stâlp pe o roată dințată,
+cu două brațe care se leagănă ca un balansoar). Urcă pe platformele brațelor până la el, ferește-te de mingile
+lui de foc violete și sari-i în cap (2 lovituri): se rostogolește jos în carapace, apoi sare înapoi pe turn.
+Mingile tale de foc îl lovesc și ele (1 lovitură).
 
 | Acțiune  | Telefon (landscape)              | PC              |
 |----------|----------------------------------|-----------------|

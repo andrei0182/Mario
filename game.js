@@ -39,6 +39,7 @@ const STORAGE_LEVEL = 'lumo.level';   // cel mai departe nivel atins (pentru „
 //   *  bloc-surpriză cu mărul de aur (Lumo crește mare)
 //   %  bloc-surpriză cu cristalul de foc (Lumo aruncă mingi de foc)
 //   G  poarta arenei (se închide în urma lui Lumo)   X  Ghimpor, șeful final
+//   I  stâlpul turnului   O  placa din vârful turnului (brațele mobile se creează automat)
 // ---------------------------------------------------------------------------
 const LEVELS = [
   {
@@ -408,16 +409,16 @@ const LEVELS = [
     time: 400,
     boss: true,
     map: [
+      "                                                                                                                             X            #",
       "                                                                                                                                          #",
-      "                                                                                                                                    X     #",
       "                                                                                                                                          #",
       "                                            f                                                                                             #",
-      "                                       ooo  ooo  ooo                                                                                      #",
-      "                                  ooo                                                ooo   ooo                                            #",
-      "              ooo                  e   ---  ---  ---                       f    f     e     e           B*B%B                             #",
-      "                      f    f      ---                          o                     ---   ---                        ----        ----    #",
-      "                                                            o  W                                                                          #",
-      "   P          ^^^                                           W  W e  K                                K           G                        #",
+      "                                       ooo  ooo  ooo                                                                       OOOOOO         #",
+      "                                  ooo                                                ooo   ooo                               II           #",
+      "              ooo                  e   ---  ---  ---                       f    f     e     e           B*B%B                II           #",
+      "                      f    f      ---                          o                     ---   ---                               II           #",
+      "                                                            o  W                                                             II           #",
+      "   P          ^^^                                           W  W e  K                                K           G           II           #",
       "#################################                     ##############################            ###########################################",
       "#################################                     ##############################            ###########################################"
     ]
@@ -991,7 +992,7 @@ function buildLevel(index) {
     coins: [], enemies: [], bonus: [], checkpoints: [],
     flag: null, start: { x: 64, y: 256 }, respawn: null,
     particles: [], popups: [], items: [], fireballs: [], canvas: null,
-    gate: null, boss: null, bossShots: [],
+    gate: null, boss: null, bossShots: [], lifts: [], tower: null,
   };
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < width; x++) {
@@ -1020,6 +1021,7 @@ function buildLevel(index) {
     }
   }
   lv.respawn = { ...lv.start };
+  buildTower(lv);
   renderLevelCanvas(lv);
   lv.bg = renderBackground(lv.theme);
   return lv;
@@ -1105,7 +1107,7 @@ function saveBest() { save(STORAGE_BEST, game.best); }
 // ---------------------------------------------------------------------------
 // Dale & coliziuni
 // ---------------------------------------------------------------------------
-function isSolid(c) { return c === '#' || c === 'B' || c === '?' || c === '*' || c === '%' || c === 'W'; }
+function isSolid(c) { return c === '#' || c === 'B' || c === '?' || c === '*' || c === '%' || c === 'W' || c === 'I' || c === 'O'; }
 function tileAt(tx, ty) {
   if (tx < 0 || tx >= level.width) return '#';      // margini laterale solide
   if (ty < 0 || ty >= ROWS) return ' ';
@@ -1247,6 +1249,7 @@ function update(dt) {
   game.time -= dt;
   if (game.time <= 0) { game.time = 0; loseLife(); return; }
 
+  updateLifts(dt);
   updatePlayer(dt, jumpEdge, fireEdge);
   updateFireballs(dt);
   updateEnemies(dt);
@@ -1260,9 +1263,41 @@ function update(dt) {
 // țepi, față roz, bot galben cu colți. Se învinge cu sărituri pe cap
 // (2 puncte de viață) sau cu mingi de foc (1 punct).
 // ---------------------------------------------------------------------------
+// Turnul din arena finală (inspirat de o construcție LEGO): stâlp verde pe o bază
+// mov cu roată dințată, placă sus și două brațe care se leagănă ca un balansoar,
+// purtând câte o platformă care rămâne mereu orizontală.
+const LIFT = { R: 176, swing: 0.52, pivotY: 220, period: 5, w: 96, h: 12 };
+function buildTower(lv) {
+  let col = -1, plateL = -1, plateR = -1;
+  for (let x = 0; x < lv.width && col < 0; x++) if (lv.rows[9][x] === 'I') col = x;
+  if (col < 0) return;
+  for (let x = 0; x < lv.width; x++) if (lv.rows[4][x] === 'O') { if (plateL < 0) plateL = x; plateR = x; }
+  lv.tower = { col, x: col * T, x2: (col + 2) * T, plateL: plateL * T, plateR: (plateR + 1) * T, plateTop: 4 * T, t: 0 };
+  for (const side of [-1, 1]) {
+    lv.lifts.push({ side, px: side < 0 ? col * T : (col + 2) * T, py: LIFT.pivotY, x: 0, y: 0, w: LIFT.w, h: LIFT.h, dx: 0, dy: 0 });
+  }
+  placeLifts(lv, 0);
+}
+function placeLifts(lv, t) {
+  const s = Math.sin((t / LIFT.period) * Math.PI * 2);
+  for (const l of lv.lifts) {
+    // stânga urcă în timp ce dreapta coboară (balansoar)
+    const a = l.side < 0 ? Math.PI + LIFT.swing * s : LIFT.swing * s;
+    const cx = l.px + Math.cos(a) * LIFT.R, cy = l.py + Math.sin(a) * LIFT.R;
+    const nx = cx - l.w / 2, ny = cy;
+    l.dx = nx - l.x; l.dy = ny - l.y; l.x = nx; l.y = ny; l.cx = cx; l.cy = cy;
+  }
+}
+function updateLifts(dt) {
+  const tw = level.tower;
+  if (!tw) return;
+  tw.t += dt;
+  placeLifts(level, tw.t);
+}
+
 function makeBoss(x, y) {
   return {
-    x: x - 12, y: -140, w: 56, h: 56, vx: 0, vy: 0, onGround: false,
+    x: x + 4, y: -140, w: 56, h: 56, vx: 0, vy: 0, onGround: false,
     hp: 12, maxHp: 12, state: 'wait', t: 0, facing: -1, inv: 0, flash: 0,
     active: false, dead: false, next: 'shoot', shotsLeft: 0, shotT: 0, spin: 0, deadT: 0,
   };
@@ -1319,7 +1354,7 @@ function updateBoss(dt) {
     b.deadT -= dt;
     if (b.deadT <= 0 && !level.flag) {
       // apare steagul de final în arenă
-      const fx = (level.gate.tx + 15) * T;
+      const fx = (level.gate.tx + 22) * T;
       level.flag = { x: fx + 12, y: 3 * T, w: 8, h: 7 * T, top: 3 * T, base: 10 * T, drop: 0 };
       for (let k = 0; k < 14; k++) {
         level.particles.push({ x: fx + 16, y: 3 * T, vx: Math.cos(k) * 160, vy: Math.sin(k) * 160 - 80, life: 0.6, size: 4, color: '#ffe28a' });
@@ -1330,16 +1365,32 @@ function updateBoss(dt) {
     return;
   }
 
+  if (b.state === 'leap') {
+    const tw = level.tower;
+    b.vy = Math.min(b.vy + PHYS.gravity * 0.9 * dt, PHYS.maxFall);
+    const prevB = b.y + b.h;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.vy > 0 && prevB <= tw.plateTop + 2 && b.y + b.h >= tw.plateTop) {
+      b.y = tw.plateTop - b.h; b.vy = 0; b.vx = 0; b.onGround = true;
+      b.x = clamp(b.x, tw.plateL, tw.plateR - b.w);
+      game.shake = 0.3; Sound.thud();
+      b.state = 'walk'; b.t = 1.2; b.facing = Math.sign(player.x - b.x) || -1;
+    } else if (b.y + b.h > 10 * T) { b.y = 10 * T - b.h; b.vy = 0; b.onGround = true; b.state = 'shell'; b.t = 0; b.vx = 0; }
+  } else {
   // gravitație + coliziuni cu dalele
   b.vy = Math.min(b.vy + PHYS.gravity * 0.9 * dt, PHYS.maxFall);
   const wasAir = !b.onGround;
+  b.prevVx = b.vx;
   if (b.state !== 'drop' || b.y > 0) {
-    if (moveX(b, dt)) { b.vx = -b.vx; b.facing = Math.sign(b.vx) || b.facing; if (b.state === 'shell') Sound.bump(); }
+    if (moveX(b, dt)) { b.vx = -(b.prevVx || 0); b.facing = Math.sign(b.vx) || b.facing; if (b.state === 'shell') Sound.bump(); }
   }
   moveY(b, dt);
-  const landed = wasAir && b.onGround;
+  b.landed = wasAir && b.onGround;
+  }
+  const landed = b.landed && b.state !== 'leap'; b.landed = false;
   const toward = Math.sign(p.x + p.w / 2 - (b.x + b.w / 2)) || -1;
 
+  const tw = level.tower;
   switch (b.state) {
     case 'drop':
       if (landed) { game.shake = 0.35; Sound.thud(); Sound.roar(); b.state = 'roar'; b.t = 1.0; }
@@ -1349,38 +1400,39 @@ function updateBoss(dt) {
       if (b.t <= 0) { b.state = 'walk'; b.t = 1.6; }
       break;
     case 'walk': {
-      if (Math.floor(b.t * 2) !== Math.floor((b.t + dt) * 2)) b.facing = toward;
-      b.vx = b.facing * (angry ? 135 : 90);
+      // se plimbă pe placa din vârful turnului, fără să cadă
+      b.vx = b.facing * (angry ? 95 : 65);
+      if (b.onGround) {
+        const aheadX = b.vx > 0 ? b.x + b.w + 2 : b.x - 2;
+        if (!isSolid(tileAt(Math.floor(aheadX / T), Math.floor((b.y + b.h + 4) / T)))) { b.facing = -b.facing; b.vx = -b.vx; }
+      }
       if (b.t <= 0) {
-        b.state = b.next;
-        b.next = b.next === 'shoot' ? 'jump' : 'shoot';
-        if (b.state === 'shoot') { b.vx = 0; b.facing = toward; b.shotsLeft = angry ? 5 : 3; b.shotT = 0.35; b.t = 2.2; }
-        else { b.vy = angry ? -820 : -740; b.vx = clamp((p.x - b.x) * 0.9, -280, 280); b.onGround = false; b.facing = toward; }
+        b.vx = 0; b.facing = toward; b.state = 'shoot';
+        b.shotsLeft = angry ? 5 : 3; b.shotT = 0.35; b.t = 2.0;
       }
       break;
     }
     case 'shoot':
       b.vx = 0;
       b.shotT -= dt;
-      if (b.shotsLeft > 0 && b.shotT <= 0) { bossShoot(b); b.shotsLeft--; b.shotT = angry ? 0.28 : 0.42; b.facing = toward; }
-      if (b.t <= 0) { b.state = 'walk'; b.t = 1.2 + Math.random() * 1.2; }
-      break;
-    case 'jump':
-      if (landed) {
-        game.shake = 0.3; Sound.thud();
-        b.vx = 0; b.state = 'walk'; b.t = 1.0 + Math.random();
-        // unda de șoc doboară jucătorul dacă stă pe jos aproape
-        if (p.onGround && Math.abs(p.x - b.x) < 150 && p.invuln <= 0) hurtPlayer(false);
-      }
+      if (b.shotsLeft > 0 && b.shotT <= 0) { bossShoot(b); b.shotsLeft--; b.shotT = angry ? 0.3 : 0.45; b.facing = toward; }
+      if (b.t <= 0) { b.state = 'walk'; b.t = 1.4 + Math.random() * 1.2; }
       break;
     case 'shell':
+      // lovit în cap: se rostogolește jos de pe turn și prin arenă
       b.spin += dt * 14 * Math.sign(b.vx || 1);
-      if (b.t <= 0) { b.state = 'walk'; b.t = 1.4; b.vx = 0; b.spin = 0; }
+      if (b.t <= 0 && b.onGround && b.y + b.h > tw.plateTop + 40) {
+        // sare înapoi pe vârful turnului
+        b.state = 'leap'; b.spin = 0; b.onGround = false;
+        const tx = (tw.plateL + tw.plateR) / 2 - b.w / 2;
+        b.vy = -Math.sqrt(2 * PHYS.gravity * 0.9 * (b.y + b.h - tw.plateTop + 50));
+        const tFlight = -b.vy / (PHYS.gravity * 0.9) + 0.2;
+        b.vx = (tx - b.x) / tFlight; b.facing = Math.sign(b.vx) || b.facing;
+        Sound.roar();
+      }
       break;
     default: break;
   }
-  if (b.state === 'jump' && b.onGround && !landed && b.vy >= 0) { b.state = 'walk'; b.t = 1; }
-
   // contact cu Lumo
   if (game.state === 'playing' && overlap(p, b)) {
     const stomp = p.vy > 60 && p.y + p.h - b.y < 24;
@@ -1388,7 +1440,7 @@ function updateBoss(dt) {
       p.vy = -(input.jump ? 600 : 480); p.jumping = input.jump; p.y = b.y - p.h;
       if (b.state !== 'shell' && b.inv <= 0) {
         damageBoss(2);
-        if (!b.dead) { b.state = 'shell'; b.t = angry ? 2.6 : 2.0; b.vx = (Math.sign(b.x + b.w / 2 - (p.x + p.w / 2)) || 1) * (angry ? 330 : 270); }
+        if (!b.dead) { b.state = 'shell'; b.t = angry ? 2.8 : 2.2; b.vx = (Math.sign(b.x + b.w / 2 - (p.x + p.w / 2)) || 1) * (angry ? 300 : 250); }
       } else Sound.bump();
     } else if (p.invuln <= 0) {
       hurtPlayer(false);
@@ -1460,6 +1512,8 @@ function updateFireballs(dt) {
 
 function updatePlayer(dt, jumpEdge, fireEdge) {
   const p = player;
+  if (p.onLift) { p.x += p.onLift.dx; p.y += p.onLift.dy; }   // platforma mobilă îl poartă
+  const prevBottom = p.y + p.h;
   if (p.throwCd > 0) p.throwCd -= dt;
   if (fireEdge && p.power === 'fire') throwFireball(p);
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -1495,6 +1549,16 @@ function updatePlayer(dt, jumpEdge, fireEdge) {
   moveX(p, dt);
   const hit = moveY(p, dt);
   if (hit) hitBlockFromBelow(hit.tx, hit.ty);
+  // aterizare pe platformele mobile (doar de sus)
+  p.onLift = null;
+  if (p.vy >= 0) {
+    for (const l of level.lifts) {
+      if (p.x + p.w > l.x + 2 && p.x < l.x + l.w - 2 && prevBottom <= l.y + 6 && p.y + p.h >= l.y) {
+        p.y = l.y - p.h; p.vy = 0; p.onGround = true; p.onLift = l; p.jumping = false;
+        break;
+      }
+    }
+  }
   if (p.onGround && !wasGround && vyBefore > 300) p.squash = 0.3;
   p.squash *= Math.pow(0.0005, dt);
   if (p.onGround && Math.abs(p.vx) > 10) p.walk += Math.abs(p.vx) * dt * 0.06;
@@ -1793,6 +1857,24 @@ function drawTile(lv, tx, ty) {
       g.fillStyle = th.plank; g.fillRect(x, y, T, 10);
       g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(x, y, T, 2);
       g.fillStyle = th.plankDark; g.fillRect(x + 6, y + 4, 2, 2); g.fillRect(x + 24, y + 4, 2, 2);
+      break;
+    }
+    case 'I': {
+      // stâlpul verde cu găuri (ca o grindă LEGO)
+      g.fillStyle = '#4f9a78'; g.fillRect(x, y, T, T);
+      g.fillStyle = '#6cbf97'; g.fillRect(x + 2, y, 6, T);
+      g.fillStyle = '#3b7a5d'; g.fillRect(x + T - 4, y, 4, T);
+      if (at(1, 0) === 'I') { g.fillStyle = '#2d5f48'; g.beginPath(); g.arc(x + T, y + 16, 5, 0, Math.PI * 2); g.fill(); }
+      break;
+    }
+    case 'O': {
+      // placă portocalie cu știfturi
+      g.fillStyle = '#c9833a'; g.fillRect(x, y + 8, T, 14);
+      g.fillStyle = '#f7b36b'; g.fillRect(x, y + 6, T, 12);
+      g.fillStyle = '#ffd29c'; g.fillRect(x, y + 6, T, 3);
+      g.fillStyle = '#f7b36b';
+      g.fillRect(x + 4, y + 1, 9, 6); g.fillRect(x + 19, y + 1, 9, 6);
+      g.fillStyle = '#ffd29c'; g.fillRect(x + 5, y + 1, 7, 2); g.fillRect(x + 20, y + 1, 7, 2);
       break;
     }
     case '^': {
@@ -2177,6 +2259,7 @@ function render() {
 
   for (const it of level.items) if (it.x > x0 && it.x < x1) (it.kind === 'fire' ? drawFireCrystal : drawApple)(ctx, it, t);
   for (const m of level.fireballs) drawFireball(ctx, m.x + m.w / 2, m.y + m.h / 2, m.spin);
+  if (level.tower) drawTowerParts(ctx, level, t);
   if (level.boss && level.boss.y > -100) drawBoss(ctx, level.boss, t);
   for (const sh of level.bossShots) drawFireball(ctx, sh.x + 8, sh.y + 8, sh.spin, 8, true);
 
@@ -2360,6 +2443,50 @@ function drawBoss(g, b, t) {
   g.fillStyle = '#ffffff';
   g.beginPath(); g.moveTo(12, hy + 11); g.lineTo(14, hy + 5); g.lineTo(16, hy + 11); g.moveTo(21, hy + 11); g.lineTo(23, hy + 5); g.lineTo(25, hy + 11); g.fill();
   g.restore();
+}
+
+function drawTowerParts(g, lv, t) {
+  const tw = lv.tower, base = 10 * T;
+  // baza mov și roata dințată care se învârte odată cu brațele
+  g.fillStyle = '#5b2a86'; g.fillRect(tw.x - 44, base - 8, tw.x2 - tw.x + 88, 8);
+  g.fillStyle = '#7b45a8'; g.fillRect(tw.x - 44, base - 8, tw.x2 - tw.x + 88, 3);
+  g.save();
+  g.translate((tw.x + tw.x2) / 2, base - 40);
+  g.rotate(Math.sin((tw.t / LIFT.period) * Math.PI * 2) * 1.2);
+  g.fillStyle = '#e8a07a';
+  for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.fillRect(-6, -52, 12, 14); }
+  g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#c47b57'; g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // stâlpul trece prin fața roții
+  g.fillStyle = '#4f9a78'; g.fillRect(tw.x, base - 48, tw.x2 - tw.x, 40);
+  g.fillStyle = '#6cbf97'; g.fillRect(tw.x + 2, base - 48, 6, 40);
+  g.fillStyle = '#222'; g.fillRect(tw.x - 6, base - 30, 14, 22); g.fillRect(tw.x2 - 8, base - 30, 14, 22);
+  // capacul negru rotund din vârf
+  g.fillStyle = '#1e1e24'; g.beginPath(); g.arc(tw.x2 - 6, tw.plateTop + 16, 13, 0, Math.PI * 2); g.fill();
+  for (const l of lv.lifts) {
+    // brațul (grindă gri cu găuri) și pistonul galben
+    const ang = Math.atan2(l.cy - l.py, l.cx - l.px);
+    g.save();
+    g.translate(l.px, l.py); g.rotate(ang);
+    g.fillStyle = '#5c6066'; g.fillRect(0, -7, LIFT.R, 14);
+    g.fillStyle = '#2f3237';
+    for (let d = 12; d < LIFT.R; d += 16) { g.beginPath(); g.arc(d, 0, 3.5, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    const qx = l.px, qy = l.py + 70, mx = l.px + (l.cx - l.px) * 0.6, my = l.py + (l.cy - l.py) * 0.6;
+    g.strokeStyle = '#a7adb3'; g.lineWidth = 4; g.beginPath(); g.moveTo(qx, qy); g.lineTo(mx, my); g.stroke();
+    g.strokeStyle = '#f2c230'; g.lineWidth = 7; g.beginPath(); g.moveTo(qx, qy); g.lineTo(qx + (mx - qx) * 0.4, qy + (my - qy) * 0.4); g.stroke();
+    g.fillStyle = '#f2c230'; g.beginPath(); g.arc(mx, my, 5, 0, Math.PI * 2); g.fill();
+    // suportul gri și platforma portocalie
+    g.fillStyle = '#8a8f96'; g.fillRect(l.cx - 26, l.y + 8, 52, 10);
+    g.fillStyle = '#3a3d42'; g.fillRect(l.cx - 18, l.y + 10, 36, 7);
+    g.fillStyle = '#f7b36b'; g.fillRect(l.x, l.y, l.w, l.h);
+    g.fillStyle = '#c9833a'; g.fillRect(l.x, l.y + l.h - 3, l.w, 3);
+    for (let k = 0; k < 6; k++) {
+      g.fillStyle = '#f7b36b'; g.fillRect(l.x + 4 + k * 16, l.y - 5, 9, 6);
+      g.fillStyle = '#ffd29c'; g.fillRect(l.x + 5 + k * 16, l.y - 5, 7, 2);
+    }
+  }
 }
 
 function drawBossShell(g, x, y, r) {
