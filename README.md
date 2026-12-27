@@ -8,7 +8,7 @@ desenate integral din cod (Canvas), fără asset-uri externe. HTML5 + JavaScript
 ## Cum se joacă
 
 Ghidează-l pe **Lumo** prin **20 de nivele** în cinci lumi: pajiști, peșteri de cristal, cetăți din nori,
-ghețari alunecoși și văi de lavă. La final, în *Castelul lui Ghimpor*, te așteaptă șeful: **Ghimpor**,
+ghețari alunecoși și văi de lavă. La final, nivelul 20 (*Castelul lui Ghimpor*) e doar lupta cu șeful: **Ghimpor**,
 o creatură cu carapace roșie plină de țepi, care stă în vârful unui turn mecanic (stâlp pe o roată dințată,
 cu două brațe care se leagănă ca un balansoar). Urcă pe platformele brațelor până la el, ferește-te de mingile
 lui de foc violete și sari-i în cap (2 lovituri): se rostogolește jos în carapace, apoi sare înapoi pe turn.
