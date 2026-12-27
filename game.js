@@ -1041,9 +1041,16 @@ function startLevel(index, keepRespawn, big = false) {
     // reîncercare după pierderea unei vieți: nivel proaspăt, dar păstrăm punctul de control
     const resp = prev.respawn;
     const cps = prev.checkpoints.map((c) => c.on);
+    const bossHp = prev.boss ? prev.boss.hp : null;
     level = buildLevel(index);
     level.respawn = resp;
     level.checkpoints.forEach((c, i) => { c.on = cps[i]; });
+    // șeful revine doar cu viața care i-a rămas
+    if (level.boss && bossHp !== null) {
+      const b = level.boss;
+      b.hp = bossHp;
+      if (bossHp <= 0) { b.active = true; b.dead = true; b.state = 'dead'; b.y = VIEW_H + 200; b.deadT = 0; }
+    }
   }
   game.levelIndex = index;
   if (index > game.saved) { game.saved = index; save(STORAGE_LEVEL, String(index)); }
