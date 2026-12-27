@@ -7,12 +7,14 @@ desenate integral din cod (Canvas), fără asset-uri externe. HTML5 + JavaScript
 
 ## Cum se joacă
 
-Ghidează-l pe **Lumo** prin **20 de nivele** în cinci lumi: pajiști, peșteri de cristal, cetăți din nori,
-ghețari alunecoși și văi de lavă. La final, nivelul 20 (*Castelul lui Ghimpor*) e doar lupta cu șeful: **Ghimpor**,
+Ghidează-l pe **Lumo** prin **30 de nivele** în cinci lumi: pajiști, peșteri de cristal, cetăți din nori,
+ghețari alunecoși și văi de lavă. Nivelul 20 (*Castelul lui Ghimpor*) e doar lupta cu șeful: **Ghimpor**,
 o creatură cu carapace roșie plină de țepi, care stă în vârful unui turn mecanic (stâlp pe o roată dințată,
 cu două brațe care se leagănă ca un balansoar). Urcă pe platformele brațelor până la el, ferește-te de mingile
 lui de foc violete și sari-i în cap (2 lovituri): se rostogolește jos în carapace, apoi sare înapoi pe turn.
-Mingile tale de foc îl lovesc și ele (1 lovitură).
+Mingile tale de foc îl lovesc și ele (1 lovitură). Dacă pierzi o viață, Ghimpor revine doar cu viața rămasă.
+După el urmează nivelele 21–29, mai grele, iar la nivelul 30 (*Întoarcerea lui Ghimpor*) îl înfrunți din nou,
+mai puternic și mai rapid.
 
 | Acțiune  | Telefon (landscape)              | PC              |
 |----------|----------------------------------|-----------------|
@@ -50,5 +52,5 @@ Adaugă `?fps` la URL pentru contorul de FPS.
 
 - `index.html` – pagina, meta viewport, înregistrarea service worker-ului
 - `style.css` – ecran complet, fără scroll/zoom, overlay pentru orientare
-- `game.js` – motorul jocului, cele 20 de nivele (array `LEVELS`), șeful Ghimpor, grafică, input, audio
+- `game.js` – motorul jocului, cele 30 de nivele (array `LEVELS`), șeful Ghimpor, grafică, input, audio
 - `manifest.json`, `sw.js`, `icon-*.png` – PWA / offline
